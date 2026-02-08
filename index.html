@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 Ahorcado en Español 🇪🇸</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 200, 50, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        h1 {
+            font-family: 'Fredoka One', cursive;
+            text-align: center;
+            font-size: 2.5em;
+            color: #4a2c82;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.1);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7c5cbf;
+            font-size: 1em;
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+
+        .category-badge {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .category-badge span {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.95em;
+            display: inline-block;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.3);
+        }
+
+        .game-area {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 25px;
+            align-items: flex-start;
+        }
+
+        .hangman-drawing {
+            flex: 0 0 220px;
+            text-align: center;
+        }
+
+        .hangman-svg {
+            width: 200px;
+            height: 240px;
+        }
+
+        .hangman-svg line, .hangman-svg circle {
+            stroke: #4a2c82;
+            fill: none;
+        }
+
+        .hangman-part {
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .hangman-part.visible {
+            opacity: 1;
+        }
+
+        .game-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .word-display {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            padding: 20px;
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            border-radius: 20px;
+            min-height: 80px;
+            align-items: center;
+        }
+
+        .letter-slot {
+            width: 40px;
+            height: 50px;
+            border-bottom: 4px solid #4a2c82;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fredoka One', cursive;
+            font-size: 2em;
+            color: #4a2c82;
+            transition: all 0.3s ease;
+        }
+
+        .letter-slot.revealed {
+            animation: popIn 0.4s ease;
+            border-bottom-color: #22c55e;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        .hint-box {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border-radius: 15px;
+            padding: 15px 20px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .hint-icon {
+            font-size: 1.8em;
+            flex-shrink: 0;
+        }
+
+        .hint-text {
+            color: #7c2d12;
+            font-weight: 600;
+            font-size: 0.95em;
+            line-height: 1.4;
+        }
+
+        .lives-display {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            font-size: 1.5em;
+        }
+
+        .heart {
+            transition: all 0.3s ease;
+        }
+
+        .heart.lost {
+            filter: grayscale(100%);
+            opacity: 0.3;
+            transform: scale(0.8);
+        }
+
+        .wrong-letters {
+            text-align: center;
+            min-height: 30px;
+            color: #ef4444;
+            font-weight: 700;
+            font-size: 1.1em;
+            letter-spacing: 3px;
+        }
+
+        .keyboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .key-btn {
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .key-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        .key-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .key-btn:disabled {
+            cursor: default;
+        }
+
+        .key-btn.correct {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            transform: scale(0.9);
+        }
+
+        .key-btn.wrong {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            transform: scale(0.9);
+            opacity: 0.5;
+        }
+
+        .key-btn.ñ-key {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        .new-game-btn {
+            display: block;
+            margin: 0 auto;
+            padding: 15px 40px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.3em;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .new-game-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(245, 87, 108, 0.5);
+        }
+
+        /* Overlay for win/lose */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .overlay.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .overlay-content {
+            background: white;
+            border-radius: 30px;
+            padding: 50px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .overlay-emoji {
+            font-size: 5em;
+            margin-bottom: 15px;
+            animation: bounce 1s ease infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .overlay-title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+
+        .overlay-title.win {
+            background: linear-gradient(135deg, #f093fb, #f5576c, #fbb03b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .overlay-title.lose {
+            color: #ef4444;
+        }
+
+        .overlay-message {
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+
+        .overlay-word {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.8em;
+            color: #4a2c82;
+            margin-bottom: 25px;
+            letter-spacing: 5px;
+        }
+
+        .confetti {
+            position: fixed;
+            top: -10px;
+            z-index: 101;
+            pointer-events: none;
+        }
+
+        /* Score display */
+        .score-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 10px 20px;
+            background: rgba(74, 44, 130, 0.08);
+            border-radius: 15px;
+        }
+
+        .score-item {
+            font-weight: 700;
+            color: #4a2c82;
+            font-size: 0.95em;
+        }
+
+        .score-value {
+            color: #f5576c;
+        }
+
+        @media (max-width: 700px) {
+            .game-area {
+                flex-direction: column;
+                align-items: center;
+            }
+            .hangman-drawing {
+                flex: none;
+            }
+            h1 { font-size: 1.8em; }
+            .game-container { padding: 25px 20px; }
+            .key-btn { width: 36px; height: 36px; font-size: 0.95em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎮 El Ahorcado 🇪🇸</h1>
+        <p class="subtitle">¡Adivina la palabra en español!</p>
+
+        <div class="score-bar">
+            <span class="score-item">🏆 Victorias: <span class="score-value" id="wins">0</span></span>
+            <span class="score-item">🔥 Racha: <span class="score-value" id="streak">0</span></span>
+            <span class="score-item">⭐ Puntos: <span class="score-value" id="points">0</span></span>
+        </div>
+
+        <div class="category-badge">
+            <span id="category-label">🐾 Animales</span>
+        </div>
+
+        <div class="game-area">
+            <div class="hangman-drawing">
+                <svg class="hangman-svg" viewBox="0 0 200 240">
+                    <!-- Base -->
+                    <line x1="20" y1="230" x2="180" y2="230" stroke-width="4" stroke="#4a2c82"/>
+                    <line x1="60" y1="230" x2="60" y2="20" stroke-width="4" stroke="#4a2c82"/>
+                    <line x1="60" y1="20" x2="140" y2="20" stroke-width="4" stroke="#4a2c82"/>
+                    <line x1="140" y1="20" x2="140" y2="50" stroke-width="4" stroke="#4a2c82"/>
+
+                    <!-- Head -->
+                    <circle class="hangman-part" id="head" cx="140" cy="70" r="20" stroke-width="3"/>
+                    <!-- Eyes (sad) -->
+                    <g class="hangman-part" id="face">
+                        <text x="132" y="68" font-size="8" fill="#4a2c82">✖</text>
+                        <text x="143" y="68" font-size="8" fill="#4a2c82">✖</text>
+                        <path d="M 133 78 Q 140 73 147 78" stroke="#4a2c82" stroke-width="2" fill="none"/>
+                    </g>
+                    <!-- Body -->
+                    <line class="hangman-part" id="body" x1="140" y1="90" x2="140" y2="150" stroke-width="3"/>
+                    <!-- Left arm -->
+                    <line class="hangman-part" id="left-arm" x1="140" y1="110" x2="110" y2="135" stroke-width="3"/>
+                    <!-- Right arm -->
+                    <line class="hangman-part" id="right-arm" x1="140" y1="110" x2="170" y2="135" stroke-width="3"/>
+                    <!-- Left leg -->
+                    <line class="hangman-part" id="left-leg" x1="140" y1="150" x2="110" y2="190" stroke-width="3"/>
+                    <!-- Right leg -->
+                    <line class="hangman-part" id="right-leg" x1="140" y1="150" x2="170" y2="190" stroke-width="3"/>
+                </svg>
+                <div class="lives-display" id="lives-display"></div>
+            </div>
+
+            <div class="game-info">
+                <div class="word-display" id="word-display"></div>
+
+                <div class="hint-box" id="hint-box">
+                    <span class="hint-icon">💡</span>
+                    <span class="hint-text" id="hint-text">¡Elige una letra para empezar!</span>
+                </div>
+
+                <div class="wrong-letters" id="wrong-letters"></div>
+            </div>
+        </div>
+
+        <div class="keyboard" id="keyboard"></div>
+
+        <button class="new-game-btn" onclick="startNewGame()">🎲 Nuevo Juego</button>
+    </div>
+
+    <!-- Win overlay -->
+    <div class="overlay" id="win-overlay">
+        <div class="overlay-content">
+            <div class="overlay-emoji">🎉🥳🏆</div>
+            <div class="overlay-title win" id="win-title">¡FELICIDADES!</div>
+            <p class="overlay-message" id="win-message"></p>
+            <div class="overlay-word" id="win-word"></div>
+            <button class="new-game-btn" onclick="closeOverlayAndNewGame()">🚀 ¡Otra Vez!</button>
+        </div>
+    </div>
+
+    <!-- Lose overlay -->
+    <div class="overlay" id="lose-overlay">
+        <div class="overlay-content">
+            <div class="overlay-emoji">😢</div>
+            <div class="overlay-title lose">¡Oh no!</div>
+            <p class="overlay-message">No te preocupes, ¡la práctica hace al maestro! La palabra era:</p>
+            <div class="overlay-word" id="lose-word"></div>
+            <button class="new-game-btn" onclick="closeOverlayAndNewGame()">💪 ¡Intentar de Nuevo!</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== WORD DATABASE ====================
+        const wordDatabase = [
+            // 🐾 Animales
+            { word: "PERRO", category: "🐾 Animales", hints: [
+                "Es el mejor amigo del ser humano",
+                "Le gusta perseguir pelotas y enterrar huesos",
+                "Mueve la cola cuando está contento",
+                "Dice '¡guau guau!'",
+                "Tiene un olfato increíble",
+                "Hay muchas razas: pastor alemán, labrador..."
+            ]},
+            { word: "GATO", category: "🐾 Animales", hints: [
+                "Le encanta dormir y ronronear",
+                "Tiene bigotes y garras retráctiles",
+                "Es muy independiente y curioso",
+                "Dice '¡miau!'",
+                "Siempre cae de pie",
+                "Le encanta jugar con bolas de estambre"
+            ]},
+            { word: "ELEFANTE", category: "🐾 Animales", hints: [
+                "Es el animal terrestre más grande del mundo",
+                "Tiene una trompa muy larga",
+                "Vive en África y Asia",
+                "Tiene una memoria excelente",
+                "Le encanta bañarse con agua",
+                "Sus orejas son enormes"
+            ]},
+            { word: "MARIPOSA", category: "🐾 Animales", hints: [
+                "Tiene alas de muchos colores hermosos",
+                "Antes fue una oruga",
+                "Vuela de flor en flor",
+                "Pasa por una metamorfosis",
+                "Le gusta el néctar de las flores",
+                "Es un insecto muy bonito"
+            ]},
+            { word: "DELFIN", category: "🐾 Animales", hints: [
+                "Vive en el océano pero no es un pez",
+                "Es muy inteligente y juguetón",
+                "Se comunica con sonidos especiales",
+                "Le gusta saltar fuera del agua",
+                "Es un mamífero marino",
+                "Nada muy rápido y vive en grupos"
+            ]},
+            { word: "TORTUGA", category: "🐾 Animales", hints: [
+                "Lleva su casa en la espalda",
+                "Es muy lenta al caminar",
+                "Puede vivir más de 100 años",
+                "Tiene un caparazón duro",
+                "Algunas viven en el mar y otras en tierra",
+                "En la fábula, le gana a la liebre"
+            ]},
+            { word: "CABALLO", category: "🐾 Animales", hints: [
+                "La gente lo monta para pasear",
+                "Tiene una crin hermosa",
+                "Puede correr muy rápido",
+                "Come hierba y zanahorias",
+                "Dice '¡iiiii!' (relincha)",
+                "Los vaqueros lo usan para trabajar"
+            ]},
+            { word: "JIRAFA", category: "🐾 Animales", hints: [
+                "Tiene el cuello más largo de todos los animales",
+                "Vive en la sabana africana",
+                "Tiene manchas en la piel",
+                "Puede alcanzar las hojas más altas de los árboles",
+                "Es el animal más alto del mundo",
+                "Su lengua es muy larga y oscura"
+            ]},
+
+            // 🍎 Frutas
+            { word: "MANZANA", category: "🍎 Frutas", hints: [
+                "Puede ser roja, verde o amarilla",
+                "Según la historia, una cayó en la cabeza de Newton",
+                "Es muy crujiente al morderla",
+                "Con ella se hace un postre llamado 'pie'",
+                "Blancanieves comió una envenenada",
+                "Crece en árboles y es muy saludable"
+            ]},
+            { word: "PLATANO", category: "🍎 Frutas", hints: [
+                "Es amarillo por fuera y blanco por dentro",
+                "A los monos les encanta",
+                "Tiene una cáscara que puede hacerte resbalar",
+                "Es una fruta tropical alargada",
+                "Tiene mucho potasio",
+                "Viene en racimos"
+            ]},
+            { word: "NARANJA", category: "🍎 Frutas", hints: [
+                "Su nombre es igual que un color",
+                "Se usa mucho para hacer jugo",
+                "Tiene mucha vitamina C",
+                "Hay que pelarla antes de comerla",
+                "Es redonda y cítrica",
+                "Es muy refrescante en verano"
+            ]},
+            { word: "FRESA", category: "🍎 Frutas", hints: [
+                "Es roja y tiene puntitos en la piel",
+                "Se usa mucho en pasteles y helados",
+                "Es pequeña y en forma de corazón",
+                "Crece cerca del suelo",
+                "Con ella se hace mermelada deliciosa",
+                "Combina perfecto con chocolate"
+            ]},
+            { word: "SANDIA", category: "🍎 Frutas", hints: [
+                "Es verde por fuera y roja por dentro",
+                "Es la fruta perfecta para el verano",
+                "Tiene muchas semillas negras",
+                "Es muy grande y pesada",
+                "Tiene muchísima agua dentro",
+                "Su jugo es muy dulce y refrescante"
+            ]},
+
+            // 🌍 Naturaleza
+            { word: "MONTAÑA", category: "🌍 Naturaleza", hints: [
+                "Es una formación de tierra muy alta",
+                "La gente la escala como deporte",
+                "Las más altas tienen nieve en la cima",
+                "Hay una muy famosa que se llama Everest",
+                "Tiene valles a su alrededor",
+                "Los animales como cabras viven ahí"
+            ]},
+            { word: "OCEANO", category: "🌍 Naturaleza", hints: [
+                "Cubre más del 70% de la Tierra",
+                "El agua es salada",
+                "Tiene olas que llegan a la playa",
+                "En él viven ballenas, tiburones y peces",
+                "Hay cinco en nuestro planeta",
+                "Es de color azul y muy profundo"
+            ]},
+            { word: "ARCOIRIS", category: "🌍 Naturaleza", hints: [
+                "Aparece en el cielo después de la lluvia",
+                "Tiene siete colores diferentes",
+                "Es un arco de colores en el cielo",
+                "Necesita sol y lluvia para formarse",
+                "Los colores son rojo, naranja, amarillo, verde...",
+                "Según la leyenda, hay un tesoro al final"
+            ]},
+            { word: "VOLCÁN", category: "🌍 Naturaleza", hints: [
+                "Es una montaña que puede hacer erupción",
+                "Expulsa lava caliente",
+                "Algunos están dormidos y otros activos",
+                "Tiene un cráter en la parte de arriba",
+                "Hay dinosaurios que desaparecieron por ellos",
+                "En México hay uno famoso llamado Popocatépetl"
+            ]},
+            { word: "ESTRELLA", category: "🌍 Naturaleza", hints: [
+                "Brilla en el cielo por la noche",
+                "El Sol es una de ellas",
+                "Hay millones y millones en el universo",
+                "Forman constelaciones como la Osa Mayor",
+                "Se le pide un deseo a una fugaz",
+                "Son bolas enormes de gas caliente"
+            ]},
+
+            // 🏠 Cosas de la casa
+            { word: "VENTANA", category: "🏠 Cosas de la casa", hints: [
+                "Por ella entra la luz del sol a la casa",
+                "Se puede abrir y cerrar",
+                "Tiene vidrio transparente",
+                "Puedes ver lo que pasa afuera a través de ella",
+                "Algunas tienen cortinas",
+                "Está en las paredes de las casas"
+            ]},
+            { word: "ALMOHADA", category: "🏠 Cosas de la casa", hints: [
+                "La usas para dormir cómodamente",
+                "Apoyas la cabeza sobre ella",
+                "Generalmente es suave y blandita",
+                "En las pijamadas se hacen guerras con ella",
+                "Está rellena de plumas o algodón",
+                "Tiene una funda que se puede lavar"
+            ]},
+            { word: "LAMPARA", category: "🏠 Cosas de la casa", hints: [
+                "Sirve para iluminar cuando está oscuro",
+                "Se enciende y se apaga",
+                "Usa electricidad o pilas",
+                "Hay una famosa en el cuento de Aladino",
+                "Puede estar en el techo o en una mesa",
+                "Tiene un foco o bombilla"
+            ]},
+
+            // ⚽ Deportes
+            { word: "FUTBOL", category: "⚽ Deportes", hints: [
+                "Es el deporte más popular del mundo",
+                "Se juega con una pelota redonda en los pies",
+                "Hay un Mundial cada cuatro años",
+                "Messi y Ronaldo son famosos en este deporte",
+                "El objetivo es meter goles",
+                "Cada equipo tiene 11 jugadores"
+            ]},
+            { word: "NATACION", category: "⚽ Deportes", hints: [
+                "Se practica en el agua",
+                "Hay diferentes estilos: mariposa, crol, espalda...",
+                "Es un deporte olímpico",
+                "Se hace en una piscina o en el mar",
+                "Es buen ejercicio para todo el cuerpo",
+                "Se necesita traje de baño y goggles"
+            ]},
+            { word: "BICICLETA", category: "⚽ Deportes", hints: [
+                "Tiene dos ruedas y pedales",
+                "Necesitas equilibrio para usarla",
+                "Es un medio de transporte ecológico",
+                "Hay carreras famosas como el Tour de Francia",
+                "Los niños aprenden a montarla con rueditas",
+                "Se necesita un casco para estar seguro"
+            ]},
+
+            // 🍕 Comida
+            { word: "CHOCOLATE", category: "🍕 Comida", hints: [
+                "Es un dulce que a casi todos les encanta",
+                "Viene del cacao",
+                "Puede ser oscuro, con leche o blanco",
+                "Se derrite cuando hace calor",
+                "Los aztecas lo inventaron como bebida",
+                "Se regala mucho en San Valentín"
+            ]},
+            { word: "HELADO", category: "🍕 Comida", hints: [
+                "Es muy frío y delicioso",
+                "Viene en muchos sabores diferentes",
+                "Se sirve en cono o en vaso",
+                "Es perfecto para los días de calor",
+                "Si no te lo comes rápido, se derrite",
+                "Hay de fresa, vainilla, chocolate..."
+            ]},
+            { word: "GALLETA", category: "🍕 Comida", hints: [
+                "Es un dulce horneado que es crujiente",
+                "Santa Claus las adora con leche",
+                "Puede tener chispas de chocolate",
+                "Se hornea en el horno",
+                "Es pequeña y redonda generalmente",
+                "La masa cruda es deliciosa también"
+            ]},
+
+            // 🎒 Escuela
+            { word: "BIBLIOTECA", category: "🎒 Escuela", hints: [
+                "Es un lugar lleno de libros",
+                "Hay que estar en silencio ahí",
+                "Puedes pedir libros prestados",
+                "Es un lugar perfecto para estudiar",
+                "Las hay públicas y escolares",
+                "Tiene estantes y estantes de libros"
+            ]},
+            { word: "CUADERNO", category: "🎒 Escuela", hints: [
+                "Escribes tus tareas en él",
+                "Tiene muchas hojas de papel",
+                "Lo llevas a la escuela todos los días",
+                "Puede ser de rayas o cuadrícula",
+                "Los estudiantes escriben apuntes en él",
+                "Tiene una portada y contraportada"
+            ]},
+            { word: "MAESTRO", category: "🎒 Escuela", hints: [
+                "Es la persona que te enseña en la escuela",
+                "Escribe en el pizarrón",
+                "Pone tareas y exámenes",
+                "Te ayuda a aprender cosas nuevas",
+                "Está al frente de la clase",
+                "Es una profesión muy importante"
+            ]},
+
+            // 🚀 Espacio
+            { word: "PLANETA", category: "🚀 Espacio", hints: [
+                "La Tierra es uno de ellos",
+                "Gira alrededor del Sol",
+                "Hay ocho en nuestro sistema solar",
+                "Marte es el rojo, Júpiter es el más grande",
+                "Algunos tienen anillos como Saturno",
+                "Plutón ya no se considera uno"
+            ]},
+            { word: "ASTRONAUTA", category: "🚀 Espacio", hints: [
+                "Viaja al espacio en un cohete",
+                "Usa un traje especial para respirar",
+                "Flota porque no hay gravedad",
+                "Neil Armstrong fue el primero en la Luna",
+                "Vive en la Estación Espacial Internacional",
+                "Es una profesión muy emocionante"
+            ]},
+            { word: "COHETE", category: "🚀 Espacio", hints: [
+                "Viaja al espacio exterior",
+                "Despega con mucho fuego y humo",
+                "Es muy rápido, más que un avión",
+                "Lleva astronautas a la Luna y más allá",
+                "La NASA y SpaceX los construyen",
+                "La cuenta regresiva dice: 3, 2, 1... ¡despegue!"
+            ]},
+
+            // 🎵 Música
+            { word: "GUITARRA", category: "🎵 Música", hints: [
+                "Es un instrumento con cuerdas",
+                "Se toca con los dedos o con una púa",
+                "Es muy popular en la música latina",
+                "Puede ser acústica o eléctrica",
+                "Tiene seis cuerdas normalmente",
+                "Los mariachis la usan para tocar"
+            ]},
+            { word: "TAMBOR", category: "🎵 Música", hints: [
+                "Se golpea para hacer música",
+                "Es un instrumento de percusión",
+                "Se toca con baquetas o con las manos",
+                "Lleva el ritmo en una banda",
+                "Puede ser grande o pequeño",
+                "Hace un sonido 'bum bum bum'"
+            ]},
+        ];
+
+        // ==================== GAME STATE ====================
+        let currentWord = null;
+        let guessedLetters = [];
+        let wrongGuesses = 0;
+        let maxWrong = 7;
+        let gameOver = false;
+        let wins = 0;
+        let streak = 0;
+        let points = 0;
+        let currentHintIndex = 0;
+        let usedWords = [];
+
+        const hangmanParts = ['head', 'face', 'body', 'left-arm', 'right-arm', 'left-leg', 'right-leg'];
+        const spanishLetters = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ';
+
+        const winMessages = [
+            "¡ERES UN GENIO! 🧠✨",
+            "¡INCREÍBLE! 🌟",
+            "¡FANTÁSTICO! 🎯",
+            "¡SUPER CAMPEÓN! 🏆",
+            "¡BRILLANTE! 💎",
+            "¡ESPECTACULAR! 🎆",
+            "¡ERES IMPARABLE! 🚀",
+            "¡MARAVILLOSO! 🌈"
+        ];
+
+        const winDescriptions = [
+            "¡Tu cerebro es como una supercomputadora! ¡Adivinaste la palabra!",
+            "¡Eres más listo que un detective! ¡Palabra descubierta!",
+            "¡Wow! ¡Eso fue rapidísimo! ¡Eres un crack!",
+            "¡Tu vocabulario en español es increíble! ¡Sigue así!",
+            "¡Los sabios te envidian! ¡Qué gran adivinador!",
+            "¡Ni el mejor mago podría haberlo hecho mejor!",
+            "¡Tu familia debe estar muy orgullosa! ¡Excelente!",
+            "¡Eres el rey/reina de las palabras en español!"
+        ];
+
+        // ==================== CONFETTI ====================
+        function createConfetti() {
+            const colors = ['#f093fb', '#f5576c', '#fbb03b', '#22c55e', '#667eea', '#764ba2', '#00d2ff'];
+            for (let i = 0; i < 60; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.fontSize = (Math.random() * 20 + 10) + 'px';
+                confetti.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                confetti.innerHTML = ['🎉', '🎊', '⭐', '✨', '🌟', '💫', '🎈'][Math.floor(Math.random() * 7)];
+                confetti.style.animation = `confettiFall ${Math.random() * 3 + 2}s linear forwards`;
+                confetti.style.animationDelay = Math.random() * 1 + 's';
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 5000);
+            }
+        }
+
+        // Add confetti keyframes dynamically
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes confettiFall {
+                0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+                100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // ==================== GAME FUNCTIONS ====================
+
+        function selectWord() {
+            let available = wordDatabase.filter(w => !usedWords.includes(w.word));
+            if (available.length === 0) {
+                usedWords = [];
+                available = wordDatabase;
+            }
+            const selected = available[Math.floor(Math.random() * available.length)];
+            usedWords.push(selected.word);
+            return selected;
+        }
+
+        function startNewGame() {
+            currentWord = selectWord();
+            guessedLetters = [];
+            wrongGuesses = 0;
+            gameOver = false;
+            currentHintIndex = 0;
+
+            // Reset hangman
+            hangmanParts.forEach(part => {
+                document.getElementById(part).classList.remove('visible');
+            });
+
+            // Update category
+            document.getElementById('category-label').textContent = currentWord.category;
+
+            // Update hint
+            document.getElementById('hint-text').textContent = '¡Elige una letra para empezar! 🎯';
+
+            // Clear wrong letters
+            document.getElementById('wrong-letters').textContent = '';
+
+            // Render word display
+            renderWord();
+
+            // Render keyboard
+            renderKeyboard();
+
+            // Render lives
+            renderLives();
+
+            // Close overlays
+            document.getElementById('win-overlay').classList.remove('active');
+            document.getElementById('lose-overlay').classList.remove('active');
+        }
+
+        function renderWord() {
+            const display = document.getElementById('word-display');
+            display.innerHTML = '';
+
+            // Normalize the word: remove accents for comparison
+            const normalizedWord = normalizeString(currentWord.word);
+
+            for (let i = 0; i < currentWord.word.length; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'letter-slot';
+
+                const normalizedChar = normalizeString(currentWord.word[i]);
+                if (guessedLetters.includes(normalizedChar) || guessedLetters.includes(currentWord.word[i])) {
+                    slot.textContent = currentWord.word[i];
+                    slot.classList.add('revealed');
+                } else {
+                    slot.textContent = '';
+                }
+                display.appendChild(slot);
+            }
+        }
+
+        function normalizeString(str) {
+            return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+        }
+
+        function renderKeyboard() {
+            const keyboard = document.getElementById('keyboard');
+            keyboard.innerHTML = '';
+
+            for (const letter of spanishLetters) {
+                const btn = document.createElement('button');
+                btn.className = 'key-btn';
+                if (letter === 'Ñ') btn.classList.add('ñ-key');
+                btn.textContent = letter;
+                btn.onclick = () => guessLetter(letter);
+
+                if (guessedLetters.includes(letter)) {
+                    btn.disabled = true;
+                    const normalizedWord = normalizeString(currentWord.word);
+                    if (normalizedWord.includes(letter) || currentWord.word.includes(letter)) {
+                        btn.classList.add('correct');
+                    } else {
+                        btn.classList.add('wrong');
+                    }
+                }
+
+                keyboard.appendChild(btn);
+            }
+        }
+
+        function renderLives() {
+            const livesDisplay = document.getElementById('lives-display');
+            let hearts = '';
+            for (let i = 0; i < maxWrong; i++) {
+                if (i < maxWrong - wrongGuesses) {
+                    hearts += '<span class="heart">❤️</span>';
+                } else {
+                    hearts += '<span class="heart lost">🖤</span>';
+                }
+            }
+            livesDisplay.innerHTML = hearts;
+        }
+
+        function guessLetter(letter) {
+            if (gameOver || guessedLetters.includes(letter)) return;
+
+            guessedLetters.push(letter);
+
+            const normalizedWord = normalizeString(currentWord.word);
+            const isCorrect = normalizedWord.includes(letter) || currentWord.word.includes(letter);
+
+            if (!isCorrect) {
+                wrongGuesses++;
+
+                // Show hangman part
+                if (wrongGuesses <= hangmanParts.length) {
+                    document.getElementById(hangmanParts[wrongGuesses - 1]).classList.add('visible');
+                }
+
+                // Show hint
+                if (currentHintIndex < currentWord.hints.length) {
+                    document.getElementById('hint-text').textContent =
+                        `💡 Pista ${currentHintIndex + 1}: ${currentWord.hints[currentHintIndex]}`;
+                    currentHintIndex++;
+                }
+
+                // Update wrong letters display
+                const wrongLettersList = guessedLetters.filter(l => {
+                    return !normalizedWord.includes(l) && !currentWord.word.includes(l);
+                });
+                document.getElementById('wrong-letters').textContent = wrongLettersList.join('  ');
+            } else {
+                // Correct guess feedback
+                const remaining = getRemainingLetters();
+                if (remaining > 0) {
+                    const encouragements = [
+                        "¡Muy bien! ¡Sigue así! 🌟",
+                        "¡Excelente! ¡Vas muy bien! ⭐",
+                        "¡Eso es! ¡Eres genial! 🎯",
+                        "¡Correcto! ¡Casi lo tienes! 🔥",
+                        "¡Bravo! ¡No pares! 💪"
+                    ];
+                    document.getElementById('hint-text').textContent =
+                        encouragements[Math.floor(Math.random() * encouragements.length)];
+                }
+            }
+
+            renderWord();
+            renderKeyboard();
+            renderLives();
+
+            // Check win/lose
+            checkGameEnd();
+        }
+
+        function getRemainingLetters() {
+            const normalizedWord = normalizeString(currentWord.word);
+            let remaining = 0;
+            for (const char of currentWord.word) {
+                const normalizedChar = normalizeString(char);
+                if (!guessedLetters.includes(normalizedChar) && !guessedLetters.includes(char)) {
+                    remaining++;
+                }
+            }
+            return remaining;
+        }
+
+        function checkGameEnd() {
+            // Check win
+            if (getRemainingLetters() === 0) {
+                gameOver = true;
+                wins++;
+                streak++;
+
+                // Calculate points based on remaining lives
+                const livesLeft = maxWrong - wrongGuesses;
+                const earnedPoints = (livesLeft + 1) * 10 + (streak * 5);
+                points += earnedPoints;
+
+                updateScore();
+
+                setTimeout(() => {
+                    const msgIndex = Math.floor(Math.random() * winMessages.length);
+                    document.getElementById('win-title').textContent = winMessages[msgIndex];
+                    document.getElementById('win-message').innerHTML =
+                        winDescriptions[Math.floor(Math.random() * winDescriptions.length)] +
+                        `<br><br>🏅 +${earnedPoints} puntos &nbsp;|&nbsp; ❤️ ${livesLeft} vidas restantes`;
+                    document.getElementById('win-word').textContent = currentWord.word;
+                    document.getElementById('win-overlay').classList.add('active');
+                    createConfetti();
+                }, 600);
+
+                return;
+            }
+
+            // Check lose
+            if (wrongGuesses >= maxWrong) {
+                gameOver = true;
+                streak = 0;
+                updateScore();
+
+                setTimeout(() => {
+                    document.getElementById('lose-word').textContent = currentWord.word;
+                    document.getElementById('lose-overlay').classList.add('active');
+                }, 600);
+            }
+        }
+
+        function updateScore() {
+            document.getElementById('wins').textContent = wins;
+            document.getElementById('streak').textContent = streak;
+            document.getElementById('points').textContent = points;
+        }
+
+        function closeOverlayAndNewGame() {
+            document.getElementById('win-overlay').classList.remove('active');
+            document.getElementById('lose-overlay').classList.remove('active');
+            startNewGame();
+        }
+
+        // ==================== KEYBOARD INPUT ====================
+        document.addEventListener('keydown', (e) => {
+            if (gameOver) return;
+            const key = e.key.toUpperCase();
+            if (spanishLetters.includes(key)) {
+                guessLetter(key);
+            }
+        });
+
+        // ==================== START GAME ====================
+        startNewGame();
+    </script>
+</body>
+</html>
